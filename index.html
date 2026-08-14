@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>8월 마음건강 출석부</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #fafafa; }
+        .insta-shadow { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
+        .insta-border { border: 1px solid #dbdbdb; }
+        
+        /* 숨겨진 라디오 버튼 스타일링을 위한 트릭 */
+        input[type="radio"] { display: none; }
+        input[type="radio"]:checked + label {
+            border-color: #0095f6;
+            background-color: #f0f9ff;
+            color: #0095f6;
+            font-weight: 600;
+        }
+        
+        /* 감정 아이콘 선택 스타일 */
+        .emotion-label { transition: transform 0.2s, background-color 0.2s; }
+        input[type="radio"]:checked + .emotion-label {
+            transform: scale(1.1);
+            background-color: #f0f9ff;
+            border-color: #0095f6;
+        }
+
+        /* 온도 슬라이더 커스텀 (간단한 버전) */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #0095f6;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #dbdbdb;
+            border-radius: 4px;
+        }
+        input[type=range]:focus { outline: none; }
+    </style>
+</head>
+<body class="text-[#262626] antialiased">
+
+    <!-- 사용자 정의 메시지 박스 (alert 대체) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+
+    <main class="max-w-md mx-auto min-h-screen pb-12">
+        
+        <!-- 헤더 영역 -->
+        <header class="py-6 px-4 bg-white insta-border border-b sticky top-0 z-40 flex items-center justify-center">
+            <h1 class="text-lg font-semibold tracking-tight">8월 마음건강 출석부 🌱</h1>
+        </header>
+
+        <!-- 암호 입력 섹션 -->
+        <section id="login-section" class="px-4 py-8 mt-4 transition-opacity duration-300">
+            <div class="bg-white rounded-2xl insta-shadow insta-border p-6 text-center">
+                <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-[#0095f6]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                </div>
+                <h2 class="text-xl font-bold mb-2">오늘의 암호</h2>
+                <p class="text-sm text-[#737373] mb-6">선생님이 알려주신 오늘의 암호를 입력해주세요.</p>
+                
+                <form id="login-form" class="space-y-4">
+                    <input type="password" id="password" required
+                        class="w-full px-4 py-3 bg-[#fafafa] insta-border rounded-xl focus:outline-none focus:border-[#0095f6] focus:ring-1 focus:ring-[#0095f6] transition-colors"
+                        placeholder="암호를 입력하세요">
+                    <button type="submit" id="login-btn"
+                        class="w-full bg-[#0095f6] text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors flex justify-center items-center">
+                        <span>확인하기</span>
+                        <svg id="login-spinner" class="animate-spin ml-2 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 출석 폼 섹션 (초기엔 숨김) -->
+        <section id="form-section" class="px-4 py-6 hidden transition-opacity duration-500 opacity-0 space-y-6">
+            <form id="attendance-form" class="space-y-6">
+                
+                <!-- 1. 기본 정보 -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <h3 class="font-semibold mb-4 text-gray-900">내 정보</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm text-[#737373] mb-1">학번</label>
+                            <select id="student-id" required class="w-full px-4 py-3 bg-[#fafafa] insta-border rounded-xl focus:outline-none focus:border-[#0095f6] appearance-none">
+                                <option value="" disabled selected>학번을 선택하세요</option>
+                                <!-- JS로 21001~21033 채움 -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-[#737373] mb-1">이름</label>
+                            <input type="text" id="student-name" required placeholder="이름을 입력하세요"
+                                class="w-full px-4 py-3 bg-[#fafafa] insta-border rounded-xl focus:outline-none focus:border-[#0095f6]">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 마음의 온도 -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <div class="flex justify-between items-end mb-4">
+                        <h3 class="font-semibold text-gray-900">현재 내 마음의 온도</h3>
+                        <span id="temp-display" class="text-2xl font-bold text-[#0095f6]">50°C</span>
+                    </div>
+                    <div class="px-2 py-4">
+                        <input type="range" id="temperature" min="1" max="100" value="50">
+                        <div class="flex justify-between text-xs text-[#737373] mt-2">
+                            <span>1°C (얼어붙음)</span>
+                            <span>100°C (펄펄 끓음)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 신체 신호 -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <h3 class="font-semibold mb-4 text-gray-900">오늘의 신체 신호</h3>
+                    <div class="grid grid-cols-2 gap-3" id="physical-container">
+                        <!-- JS로 채워짐 -->
+                    </div>
+                </div>
+
+                <!-- 4. 감정 단어 -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <h3 class="font-semibold mb-4 text-gray-900">현재 감정</h3>
+                    <div class="grid grid-cols-3 gap-3" id="emotion-container">
+                        <!-- JS로 채워짐 -->
+                    </div>
+                </div>
+
+                <!-- 5. 다독일 방법 (5글자 제한) -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <h3 class="font-semibold mb-2 text-gray-900">나를 다독일 방법</h3>
+                    <p class="text-xs text-[#737373] mb-4">공백을 제외하고 정확히 <span class="font-bold text-[#0095f6]">5글자</span>로 입력해주세요.</p>
+                    <input type="text" id="comfort-method" required placeholder="예: 잠시심호흡"
+                        class="w-full px-4 py-3 bg-[#fafafa] insta-border rounded-xl focus:outline-none focus:border-[#0095f6]">
+                    <p id="comfort-warning" class="text-sm text-red-500 mt-2 hidden">⚠️ 공백 제외 정확히 5글자를 입력해야 합니다.</p>
+                </div>
+
+                <!-- 6. 자기사랑실천 -->
+                <div class="bg-white rounded-2xl insta-shadow insta-border p-5">
+                    <h3 class="font-semibold mb-4 text-gray-900">오늘의 자기사랑 실천</h3>
+                    <div class="grid grid-cols-1 gap-2" id="selflove-container">
+                        <!-- JS로 채워짐 -->
+                    </div>
+                </div>
+
+                <!-- 제출 버튼 -->
+                <button type="submit" id="submit-btn" disabled
+                    class="w-full bg-[#0095f6] text-white font-semibold py-4 rounded-xl transition-all flex justify-center items-center opacity-50 cursor-not-allowed">
+                    <span>등교하기</span>
+                    <svg id="submit-spinner" class="animate-spin ml-2 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                </button>
+            </form>
+        </section>
+
+        <!-- 성공 화면 -->
+        <section id="success-section" class="px-4 py-16 hidden text-center h-full flex flex-col items-center justify-center">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span class="text-4xl">🎉</span>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">출석 완료!</h2>
+            <p class="text-[#737373]">오늘 하루도 건강하고 즐겁게 보내세요.</p>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 🔴 관리자 설정: 구글 앱스 스크립트 웹 앱 배포 URL을 아래에 입력하세요.
+        // =========================================================================
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzlaJ-s6Tsagjkr4MKTQLjYlFBzb9MQcDcuxSPJx6zQLW_MFuUxR7GcvRvCm5Gjlv0/exec"; 
+
+        // DOM 요소 캐싱
+        const loginSection = document.getElementById('login-section');
+        const formSection = document.getElementById('form-section');
+        const successSection = document.getElementById('success-section');
+        const loginForm = document.getElementById('login-form');
+        const attendanceForm = document.getElementById('attendance-form');
+        const toastContainer = document.getElementById('toast-container');
+        
+        // 데이터 정의
+        const physicalSignals = ['두통', '소화불량', '어지러움', '근육 긴장', '가슴 두근거림', '특별한 증상 없음'];
+        const emotions = [
+            { id: 'joy', emoji: '😊', label: '기쁨' },
+            { id: 'sadness', emoji: '😢', label: '슬픔' },
+            { id: 'anger', emoji: '😠', label: '화남' },
+            { id: 'anxiety', emoji: '😰', label: '불안' },
+            { id: 'fatigue', emoji: '😴', label: '피곤' },
+            { id: 'numb', emoji: '😐', label: '무덤덤' }
+        ];
+        const selfLoves = ['충분한 수면', '좋아하는 음악 듣기', '산책하기', '친구와 대화하기', '맛있는 음식 먹기', '혼자만의 시간 갖기'];
+
+        // UI 초기화 함수
+        function initializeUI() {
+            // 학번 세팅 (21001 ~ 21033)
+            const studentIdSelect = document.getElementById('student-id');
+            for(let i = 21001; i <= 21033; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                studentIdSelect.appendChild(option);
+            }
+
+            // 신체신호 세팅
+            const physicalContainer = document.getElementById('physical-container');
+            physicalSignals.forEach((signal, idx) => {
+                const id = `physical-${idx}`;
+                physicalContainer.innerHTML += `
+                    <div>
+                        <input type="radio" id="${id}" name="physical" value="${signal}" required>
+                        <label for="${id}" class="block text-center py-3 px-2 text-sm bg-[#fafafa] insta-border rounded-xl cursor-pointer transition-colors hover:bg-gray-50">
+                            ${signal}
+                        </label>
+                    </div>
+                `;
+            });
+
+            // 감정 세팅
+            const emotionContainer = document.getElementById('emotion-container');
+            emotions.forEach((emo) => {
+                const id = `emotion-${emo.id}`;
+                emotionContainer.innerHTML += `
+                    <div>
+                        <input type="radio" id="${id}" name="emotion" value="${emo.label}" required>
+                        <label for="${id}" class="emotion-label block text-center py-4 bg-[#fafafa] insta-border rounded-xl cursor-pointer">
+                            <div class="text-3xl mb-1">${emo.emoji}</div>
+                            <div class="text-xs font-medium text-gray-600">${emo.label}</div>
+                        </label>
+                    </div>
+                `;
+            });
+
+            // 자기사랑실천 세팅
+            const selfloveContainer = document.getElementById('selflove-container');
+            selfLoves.forEach((love, idx) => {
+                const id = `selflove-${idx}`;
+                selfloveContainer.innerHTML += `
+                    <div>
+                        <input type="radio" id="${id}" name="selflove" value="${love}" required>
+                        <label for="${id}" class="block text-left py-3 px-4 text-sm bg-[#fafafa] insta-border rounded-xl cursor-pointer transition-colors hover:bg-gray-50">
+                            ${love}
+                        </label>
+                    </div>
+                `;
+            });
+
+            // 온도 슬라이더 업데이트
+            const tempInput = document.getElementById('temperature');
+            const tempDisplay = document.getElementById('temp-display');
+            tempInput.addEventListener('input', (e) => {
+                tempDisplay.textContent = e.target.value + '°C';
+            });
+        }
+
+        // 토스트 메시지 표시 함수
+        function showToast(message, type = 'error') {
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-red-500' : 'bg-green-500';
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg transform transition-all duration-300 opacity-0 translate-y-[-1rem] flex items-center justify-center pointer-events-auto text-sm font-medium`;
+            toast.textContent = message;
+            
+            toastContainer.appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => {
+                toast.classList.remove('opacity-0', 'translate-y-[-1rem]');
+            }, 10);
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-1rem]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 폼 유효성 검사 (5글자 제한 등)
+        function checkValidation() {
+            const comfortInput = document.getElementById('comfort-method');
+            const comfortWarning = document.getElementById('comfort-warning');
+            const submitBtn = document.getElementById('submit-btn');
+            
+            // 공백 제외 글자수 확인
+            const comfortVal = comfortInput.value;
+            const strippedLen = comfortVal.replace(/\s/g, '').length;
+            const isComfortValid = (strippedLen === 5);
+
+            if (comfortVal.length > 0 && !isComfortValid) {
+                comfortWarning.classList.remove('hidden');
+            } else {
+                comfortWarning.classList.add('hidden');
+            }
+
+            // HTML5 기본 required 검증 및 커스텀 검증 통과 여부
+            const isFormValid = attendanceForm.checkValidity() && isComfortValid;
+
+            if (isFormValid) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                submitBtn.classList.add('hover:bg-blue-600', 'shadow-md');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                submitBtn.classList.remove('hover:bg-blue-600', 'shadow-md');
+            }
+        }
+
+        // 폼 내의 모든 입력 요소에 검증 이벤트 연결
+        attendanceForm.addEventListener('input', checkValidation);
+        attendanceForm.addEventListener('change', checkValidation);
+
+        // 1단계: 암호 검증 요청
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('login-btn');
+            const spinner = document.getElementById('login-spinner');
+            
+            // 로딩 상태 시작
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            // SCRIPT_URL이 비어있을 경우 테스트 모드로 작동합니다.
+            if (!SCRIPT_URL) {
+                setTimeout(() => {
+                    if (password === '1234') {
+                        showToast("테스트 모드: 확인되었습니다.", "success");
+                        // 뷰 전환
+                        loginSection.classList.add('opacity-0');
+                        setTimeout(() => {
+                            loginSection.classList.add('hidden');
+                            formSection.classList.remove('hidden');
+                            setTimeout(() => formSection.classList.remove('opacity-0'), 50);
+                        }, 300);
+                    } else {
+                        showToast("테스트 암호가 틀렸습니다. (정답: 1234)", "error");
+                    }
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                }, 800); // 서버 통신을 흉내내는 딜레이
+                return;
+            }
+            
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'verify', password: password }),
+                    headers: { 'Content-Type': 'text/plain' } // GAS CORS 우회용
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast("확인되었습니다.", "success");
+                    // 뷰 전환
+                    loginSection.classList.add('opacity-0');
+                    setTimeout(() => {
+                        loginSection.classList.add('hidden');
+                        formSection.classList.remove('hidden');
+                        setTimeout(() => formSection.classList.remove('opacity-0'), 50);
+                    }, 300);
+                } else {
+                    showToast(result.message || "암호가 틀렸습니다.", "error");
+                }
+            } catch (error) {
+                showToast("서버 통신 중 오류가 발생했습니다.", "error");
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        });
+
+        // 2단계: 폼 제출 요청
+        attendanceForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const spinner = document.getElementById('submit-spinner');
+            
+            // 데이터 수집
+            const data = {
+                studentId: document.getElementById('student-id').value,
+                name: document.getElementById('student-name').value,
+                temperature: document.getElementById('temperature').value,
+                physical: document.querySelector('input[name="physical"]:checked').value,
+                emotion: document.querySelector('input[name="emotion"]:checked').value,
+                comfort: document.getElementById('comfort-method').value,
+                selfLove: document.querySelector('input[name="selflove"]:checked').value
+            };
+
+            // 로딩 상태 시작
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+            spinner.classList.remove('hidden');
+
+            // SCRIPT_URL이 비어있을 경우 테스트 모드로 작동합니다.
+            if (!SCRIPT_URL) {
+                setTimeout(() => {
+                    formSection.classList.add('opacity-0');
+                    setTimeout(() => {
+                        formSection.classList.add('hidden');
+                        successSection.classList.remove('hidden');
+                        window.scrollTo(0, 0);
+                    }, 500);
+                    
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-80');
+                    spinner.classList.add('hidden');
+                }, 1000);
+                return;
+            }
+
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'submit', data: data }),
+                    headers: { 'Content-Type': 'text/plain' }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 성공 뷰로 전환
+                    formSection.classList.add('opacity-0');
+                    setTimeout(() => {
+                        formSection.classList.add('hidden');
+                        successSection.classList.remove('hidden');
+                        window.scrollTo(0, 0);
+                    }, 500);
+                } else {
+                    showToast(result.message || "제출 중 오류가 발생했습니다.", "error");
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-80');
+                }
+            } catch (error) {
+                showToast("제출 실패. 네트워크를 확인해주세요.", "error");
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+            } finally {
+                spinner.classList.add('hidden');
+            }
+        });
+
+        // 앱 초기화 실행
+        initializeUI();
+    </script>
+</body>
+</html>
